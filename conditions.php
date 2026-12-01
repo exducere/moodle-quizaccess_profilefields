@@ -19,7 +19,7 @@
  *
  * @package    quizaccess_profilefields
  * @copyright  2025 Casen Xu <casenxu@exducereonline.com>
- * @copyright  Exducere Online <@link https://exducereonline.com>
+ * @copyright  2025 Exducere Online {@link https://exducereonline.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -100,4 +100,3 @@ function quizaccess_profilefields_reorder_conditions() {
         $current++;
     }
 }
-

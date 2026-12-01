@@ -19,9 +19,10 @@
  *
  * @package    quizaccess_profilefields
  * @copyright  2025 Casen Xu <casenxu@exducereonline.com>
- * @copyright  Exducere Online <@link https://exducereonline.com>
+ * @copyright  2025 Exducere Online {@link https://exducereonline.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace quizaccess_profilefields;
 
 defined('MOODLE_INTERNAL') || die();
@@ -39,19 +40,22 @@ use html_writer;
  *
  * @package    quizaccess_profilefields
  * @copyright  2025 Casen Xu <casenxu@exducereonline.com>
- * @copyright  Exducere Online <@link https://exducereonline.com>
+ * @copyright  2025 Exducere Online {@link https://exducereonline.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class admin_config_setting_profilefields_list_editor extends admin_setting {
-
     /**
      * Constructor
      * Initializes the setting with no save functionality and sets the title.
      */
     public function __construct() {
         $this->nosave = true;
-        parent::__construct('quizaccess_profilefields_list_editor',
-                get_string('manageconditions', 'quizaccess_profilefields'), '', '');
+        parent::__construct(
+            'quizaccess_profilefields_list_editor',
+            get_string('manageconditions', 'quizaccess_profilefields'),
+            '',
+            ''
+        );
     }
 
     /**
@@ -138,7 +142,7 @@ class admin_config_setting_profilefields_list_editor extends admin_setting {
             get_string('name'),
             get_string('profilefield', 'quizaccess_profilefields'),
             get_string('operator', 'quizaccess_profilefields'),
-            get_string('value', 'quizaccess_profilefields'),
+            get_string('values', 'quizaccess_profilefields'),
             '',
         ];
         $table->colclasses = ['leftalign', 'leftalign', 'leftalign', 'leftalign', 'centeralign'];
@@ -154,34 +158,54 @@ class admin_config_setting_profilefields_list_editor extends admin_setting {
         $fields = [];
         if (!empty($conditions)) {
             $fieldids = array_unique(array_column((array) $conditions, 'fieldid'));
-            list($fieldinsql, $fieldparams) = $DB->get_in_or_equal($fieldids);
+            [$fieldinsql, $fieldparams] = $DB->get_in_or_equal($fieldids);
             $fields = $DB->get_records_select('user_info_field', 'id ' . $fieldinsql, $fieldparams);
         }
 
-        $operators = [
-            'contains' => get_string('operator_contains', 'quizaccess_profilefields'),
-            'notcontains' => get_string('operator_notcontains', 'quizaccess_profilefields'),
-            'equals' => get_string('operator_equals', 'quizaccess_profilefields'),
-            'containsi' => get_string('operator_containsi', 'quizaccess_profilefields'),
-            'notcontainsi' => get_string('operator_notcontainsi', 'quizaccess_profilefields'),
-            'isempty' => get_string('operator_isempty', 'quizaccess_profilefields'),
-            'isnotempty' => get_string('operator_isnotempty', 'quizaccess_profilefields'),
-        ];
-
         foreach ($conditions as $condition) {
-            $fieldname = isset($fields[$condition->fieldid]) ?
-                $fields[$condition->fieldid]->name :
-                get_string('unknownfield', 'quizaccess_profilefields');
+            if (isset($fields[$condition->fieldid])) {
+                $field = $fields[$condition->fieldid];
+                $fieldname = format_string($field->name) . ' (' . s($field->shortname) . ')';
+                $operators = condition_evaluator::get_operators($field->datatype);
+            } else {
+                $fieldname = get_string('unknownfield', 'quizaccess_profilefields');
+                $operators = [];
+            }
+            $operatorname = $operators[$condition->operator] ?? s($condition->operator);
 
-            // Get the operator name.
-            $operatorname = isset($operators[$condition->operator]) ?
-                $operators[$condition->operator] : $condition->operator;
+            $values = s(condition_evaluator::format_values($condition));
+            if ($condition->missingfield === condition_evaluator::MISSING_EXCLUDE) {
+                $missing = get_string('missingfield_exclude', 'quizaccess_profilefields');
+            } else {
+                $missing = get_string('missingfield_empty', 'quizaccess_profilefields');
+            }
+            if ($condition->accessaction === condition_evaluator::ACTION_DENY) {
+                $action = get_string('accessaction_deny', 'quizaccess_profilefields');
+            } else {
+                $action = get_string('accessaction_allow', 'quizaccess_profilefields');
+            }
+            $operatorname .= html_writer::div($action, 'small text-muted');
+
+            $options = [];
+            if (!empty($condition->ignorecase)) {
+                $options[] = get_string('ignorecase', 'quizaccess_profilefields');
+            }
+            if (!empty($condition->ignorespaces)) {
+                $options[] = get_string('ignorespaces', 'quizaccess_profilefields');
+            }
+            if ($options) {
+                $values .= html_writer::div(implode(', ', $options), 'small text-muted');
+            }
+            $values .= html_writer::div(
+                get_string('fieldnotcreated', 'quizaccess_profilefields') . ': ' . $missing,
+                'small text-muted'
+            );
 
             $table->data[] = [
-                $condition->name,
+                format_string($condition->name),
                 $fieldname,
                 $operatorname,
-                $condition->value,
+                $values,
                 $this->actions_list($condition, $current, $count),
             ];
             $current++;
@@ -200,4 +224,3 @@ class admin_config_setting_profilefields_list_editor extends admin_setting {
         return highlight($query, $return);
     }
 }
-

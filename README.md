@@ -10,20 +10,21 @@ configurable message when access is denied.
 ## Features ##
 
 - Define **reusable conditions** at the site level (no per-quiz duplication).
-- Support for **7 operators**: contains, does not contain, equals, contains
-  (case-insensitive), does not contain (case-insensitive), is empty, is not empty.
-- Configurable behavior when the **profile field has no data**: allow or deny
-  access.
+- Each condition **allows or denies access** when it is met.
+- **Operators depend on the profile field type** (see the table below).
+- Text comparisons can **ignore uppercase/lowercase** and **ignore spaces**.
+- Configurable behaviour when the user has **no record for the profile field**
+  ("field not created"): consider it empty, or exclude it from the validation.
 - **Custom block message** per condition, shown with contextual details
-  (username, quiz name, course, triggered condition, current value, and date).
+  (username, quiz name, course, condition, current value, and date).
 - Plugin can be **enabled or disabled globally** from Site Administration.
 - **Default conditions** can be pre-selected for all new quizzes.
-- Multiple conditions can be assigned to a single quiz; all must be satisfied
+- Multiple conditions can be assigned to a single quiz; all must be met
   for access to be granted.
 
 ## Requirements ##
 
-- Moodle 4.2 or later.
+- Moodle 4.3 or later (developed and tested on Moodle 4.5).
 - At least one custom user profile field must exist
   (_Site administration > Users > User profile fields_) before creating
   conditions.
@@ -65,28 +66,32 @@ conditions_ and make sure **Enable profile condition** is checked.
 ### Step 2 — Create conditions ###
 
 In the same settings page, click **Manage profile conditions > Add condition**
-and fill in the form:
+and fill in the form. The condition and value inputs change with the type of the
+selected profile field.
 
 | Field | Description |
 |---|---|
-| **Name** | A descriptive label for the condition (e.g. "Department equals HR"). |
-| **Profile field** | The custom user profile field to evaluate. |
-| **Operator** | How to compare the field value (see table below). |
-| **Value** | The value to compare against (not required for *is empty* / *is not empty*). |
-| **When profile field is missing** | What to do when the user has no data for this field: **Exclude** (deny access) or **Include** (allow access). |
-| **Custom message** | HTML message displayed to the user when this condition blocks access. Leave empty to use the default message. |
+| **Name** | A descriptive label for the condition (e.g. "No debt"). |
+| **Profile field** | The custom user profile field to evaluate, shown with its type. |
+| **Condition** | How to compare the field value (see table below). |
+| **Values** | Text fields: one value per line. Drop-down menus: one or more of the menu options. Dates: a date, or two for *Is between*. |
+| **Ignore uppercase and lowercase / Ignore spaces** | Text fields only: options for *Is equal to* and *Is different from*. |
+| **Field not created** | What to do when the user has no record for this field: **Consider fields not created as empty** or **Exclude fields not created from the validation** (the condition is skipped and does not block the user). |
+| **When the condition is met** | **Allow access** (the user can access only if the condition is met) or **Deny access** (the user can not access if the condition is met). |
+| **Custom message** | Message displayed when this condition blocks access. Leave empty to use the default message. |
 
-**Available operators:**
+**Conditions by profile field type:**
 
-| Operator | Description |
+| Field type | Conditions |
 |---|---|
-| `Contains` | Field value contains the given string (case-sensitive). |
-| `Does not contain` | Field value does NOT contain the given string (case-sensitive). |
-| `Equals` | Field value is exactly the given string. |
-| `Contains (case insensitive)` | Same as *Contains* but ignores case. |
-| `Does not contain (case insensitive)` | Same as *Does not contain* but ignores case. |
-| `Is empty` | Field value is blank or not set. |
-| `Is not empty` | Field value has any non-blank content. |
+| Checkbox | Is checked, Is not checked |
+| Date/Time | Is after, Is before, Is equal to (same day), Is between (inclusive) |
+| Drop-down menu | Is equal to (any of the selected options), Is different from (none of them), Not selected |
+| Text input, Social | Is empty, Is not empty, Is equal to (any of the values), Is different from (none of the values) |
+| Text area | Is empty, Is not empty |
+
+Values are always compared as text: `0` and `0.00` are different values, so list
+both when both can appear. Only blank text is empty: `0` is not empty.
 
 ### Step 3 — Assign conditions to a quiz ###
 
@@ -110,23 +115,20 @@ field_ — choose **Text input**, name it `Department`, shortname `department`.
 
 ### 2. Create the condition ###
 
-_Site administration > Plugins > Activity modules > Quiz > Profile field
-conditions > Manage profile conditions > Add condition_
-
 ```
-Name:                 "Allowed: HR department only"
-Profile field:        Department (department)
-Operator:             Equals
-Value:                HR
-When field is missing: Exclude user (deny access)
-Custom message:       "Access to this quiz is restricted to HR staff.
-                       If you believe this is an error, please contact
-                       your administrator."
+Name:               "Allowed: HR department only"
+Profile field:      Department (department) - Text input
+Condition:          Is equal to
+Values:             HR
+Ignore uppercase and lowercase: checked
+Field not created:  Consider fields not created as empty
+When the condition is met: Allow access
+Custom message:     "Access to this quiz is restricted to HR staff."
 ```
 
 ### 3. Assign to the quiz ###
 
-Open **HR Compliance Test > Settings > Extra restrictions on attempts**.  
+Open **HR Compliance Test > Settings > Extra restrictions on attempts**.
 Under **Profile field conditions**, check **Allowed: HR department only** and
 save.
 
@@ -134,9 +136,9 @@ save.
 
 | Student profile `department` value | Result |
 |---|---|
-| `HR` | Access granted. |
-| `Finance` | Access blocked — custom message is shown with the student's name, quiz, course, triggered condition name, actual field value, and date. |
-| *(field has no value)* | Access blocked (field is missing → Exclude). |
+| `HR` or `hr` | Access granted. |
+| `Finance` | Access blocked — the custom message is shown with the student's name, quiz, course, condition name, actual field value, and date. |
+| *(no record for the field)* | Access blocked (treated as empty). With **Exclude fields not created from the validation**, access is granted. |
 
 ---
 

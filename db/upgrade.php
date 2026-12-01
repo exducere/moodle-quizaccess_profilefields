@@ -25,6 +25,8 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+require_once(__DIR__ . '/upgradelib.php');
+
 /**
  * Execute the quizaccess_profilefields upgrade steps.
  *
@@ -37,7 +39,6 @@ function xmldb_quizaccess_profilefields_upgrade($oldversion) {
     $dbman = $DB->get_manager();
 
     if ($oldversion < 2026070100) {
-
         // Rename the tables so they start with the full Frankenstyle component name.
         $oldconditions = new xmldb_table('quizaccess_profile_condition');
         if ($dbman->table_exists($oldconditions)) {
@@ -51,6 +52,49 @@ function xmldb_quizaccess_profilefields_upgrade($oldversion) {
 
         // Profilefields savepoint reached.
         upgrade_plugin_savepoint(true, 2026070100, 'quizaccess', 'profilefields');
+    }
+
+    if ($oldversion < 2026120100) {
+        $table = new xmldb_table('quizaccess_profilefields_conditions');
+
+        // Versions for Moodle 4.2 named the column 'missingaction': the table rename above kept that name.
+        $legacyfield = new xmldb_field('missingaction', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL, null, 'exclude', 'message');
+        if ($dbman->field_exists($table, $legacyfield)) {
+            $dbman->rename_field($table, $legacyfield, 'missingfield');
+        }
+
+        // New default: treat users without a profile data record as having an empty value.
+        $field = new xmldb_field('missingfield', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL, null, 'empty', 'message');
+        $dbman->change_field_default($table, $field);
+
+        $field = new xmldb_field('accessaction', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL, null, 'allow', 'missingfield');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $field = new xmldb_field('ignorecase', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'accessaction');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $field = new xmldb_field('ignorespaces', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'ignorecase');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Convert the existing conditions to the operators per profile field type.
+        $profilefields = $DB->get_records('user_info_field', null, '', 'id, datatype, param1');
+        $conditions = $DB->get_recordset('quizaccess_profilefields_conditions');
+        foreach ($conditions as $condition) {
+            $update = quizaccess_profilefields_convert_legacy_condition(
+                $condition,
+                $profilefields[$condition->fieldid] ?? null
+            );
+            $update->id = $condition->id;
+            $DB->update_record('quizaccess_profilefields_conditions', $update);
+        }
+        $conditions->close();
+
+        // Profilefields savepoint reached.
+        upgrade_plugin_savepoint(true, 2026120100, 'quizaccess', 'profilefields');
     }
 
     return true;

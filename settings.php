@@ -19,7 +19,7 @@
  *
  * @package    quizaccess_profilefields
  * @copyright  2025 Casen Xu <casenxu@exducereonline.com>
- * @copyright  Exducere Online <@link https://exducereonline.com>
+ * @copyright  2025 Exducere Online {@link https://exducereonline.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -33,8 +33,11 @@ if ($ADMIN->fulltree && $hassiteconfig) {
 
     $settings->add(new admin_config_setting_profilefields_list_editor());
 
-    $settings->add(new admin_setting_heading('quizaccess_profilefields/heading',
-            get_string('generalsettings', 'admin'), get_string('configintro', 'quiz')));
+    $settings->add(new admin_setting_heading(
+        'quizaccess_profilefields/heading',
+        get_string('generalsettings', 'admin'),
+        get_string('configintro', 'quiz')
+    ));
 
     // Enable/disable plugin globally.
     $settings->add(new admin_setting_configcheckbox(
@@ -48,10 +51,12 @@ if ($ADMIN->fulltree && $hassiteconfig) {
     $choices = $DB->get_records_menu('quizaccess_profilefields_conditions', [], 'sortorder ASC, name ASC', 'id, name');
     if (!empty($choices)) {
         $defaultsetting = ['value' => [], 'adv' => true];
-        $settings->add(new admin_config_setting_profilefields_list('quizaccess_profilefields/defaultconditions',
-                get_string('defaultconditions', 'quizaccess_profilefields'),
-                get_string('defaultconditions_desc', 'quizaccess_profilefields'),
-                $defaultsetting, $choices));
+        $settings->add(new admin_config_setting_profilefields_list(
+            'quizaccess_profilefields/defaultconditions',
+            get_string('defaultconditions', 'quizaccess_profilefields'),
+            get_string('defaultconditions_desc', 'quizaccess_profilefields'),
+            $defaultsetting,
+            $choices
+        ));
     }
 }
-

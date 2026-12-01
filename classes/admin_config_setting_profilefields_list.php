@@ -19,9 +19,10 @@
  *
  * @package    quizaccess_profilefields
  * @copyright  2025 Casen Xu <casenxu@exducereonline.com>
- * @copyright  Exducere Online <@link https://exducereonline.com>
+ * @copyright  2025 Exducere Online {@link https://exducereonline.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace quizaccess_profilefields;
 
 use admin_setting_configmulticheckbox;
@@ -31,15 +32,14 @@ use admin_setting_configmulticheckbox;
  *
  * @package    quizaccess_profilefields
  * @copyright  2025 Casen Xu <casenxu@exducereonline.com>
- * @copyright  Exducere Online <@link https://exducereonline.com>
+ * @copyright  2025 Exducere Online {@link https://exducereonline.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class admin_config_setting_profilefields_list extends admin_setting_configmulticheckbox {
-
     /**
      * Save the setting value to the database.
      *
-     * @param $data
+     * @param array $data submitted checkbox values.
      */
     public function write_setting($data) {
         if (!is_array($data)) {
@@ -81,4 +81,3 @@ class admin_config_setting_profilefields_list extends admin_setting_configmultic
         return $result;
     }
 }
-

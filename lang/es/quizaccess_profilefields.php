@@ -23,54 +23,57 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-$string['accessdenied'] = 'Acceso denegado';
-$string['action_block'] = 'Bloquear acceso';
-$string['action_warn'] = 'Advertir pero permitir acceso';
-$string['addcondition'] = 'Añadir otra condición';
-$string['allowedconditions'] = 'Validación de campos de perfil permitidos';
-$string['allowedconditions_help'] = 'Seleccione las condiciones de campo de perfil que se aplicarán a este cuestionario. Los usuarios deben cumplir con todas las condiciones seleccionadas para acceder al cuestionario.';
+$string['accessaction'] = 'Si se cumple la condición';
+$string['accessaction_allow'] = 'Habilitar acceso';
+$string['accessaction_deny'] = 'Negar acceso';
+$string['accessaction_help'] = 'Qué sucede cuando el usuario cumple esta condición.
+
+* **Habilitar acceso**: el usuario solo puede acceder al cuestionario si cumple la condición.
+* **Negar acceso**: el usuario no puede acceder al cuestionario si cumple la condición.';
+$string['allowedconditions'] = 'Condiciones de campos de perfil';
+$string['allowedconditions_help'] = 'Seleccione las condiciones de campos de perfil que se aplicarán a este cuestionario. Cada condición habilita o niega el acceso según su configuración; si alguna de ellas bloquea al usuario, no podrá acceder al cuestionario.';
 $string['condition'] = 'Condición';
-$string['conditionline'] = 'Campo "{$a->field}" {$a->operator} "{$a->value}"';
-$string['conditionsheader'] = 'Este cuestionario tiene las siguientes condiciones de acceso:';
 $string['custommessage'] = 'Mensaje personalizado';
-$string['custommessage_default'] = 'No cumples con las condiciones de perfil requeridas para acceder a este cuestionario.';
-$string['custommessage_desc'] = 'Mensaje personalizado para mostrar cuando se deniega el acceso. Si está vacío, se mostrará un mensaje predeterminado.';
-$string['custommessage_help'] = 'Este mensaje se mostrará a los usuarios que no cumplan con las condiciones de campo de perfil.';
-$string['default_block_text'] = 'No tiene <strong>permiso para acceder</strong> a este cuestionario debido a las condiciones establecidas para el usuario.';
-$string['defaultaction'] = 'Acción predeterminada';
-$string['defaultaction_desc'] = 'Acción predeterminada a tomar cuando no se cumple una condición.';
-$string['defaultaction_help'] = 'Esta configuración determina qué sucede cuando un usuario no cumple con las condiciones de campo de perfil.';
+$string['custommessage_help'] = 'Este mensaje se mostrará al usuario cuando esta condición le bloquee el acceso. Si está vacío, se mostrará un mensaje predeterminado.';
+$string['dateto'] = 'Fecha final';
+$string['default_block_text'] = 'No tiene permiso para acceder a este cuestionario debido a las condiciones establecidas para su perfil.';
 $string['defaultconditions'] = 'Condiciones predeterminadas';
 $string['defaultconditions_desc'] = 'Condiciones predeterminadas para aplicar a nuevos cuestionarios.';
 $string['editcondition'] = 'Editar condición de perfil';
 $string['enabled'] = 'Habilitar condición de perfil';
 $string['enabled_desc'] = 'Si está habilitado, el acceso a los cuestionarios puede restringirse según los campos de perfil del usuario.';
 $string['error_invalidfield'] = 'Campo de perfil no válido';
-$string['error_novalue'] = 'Debes ingresar un valor';
-$string['globalsettings'] = 'Configuración global';
+$string['error_novalue'] = 'Debe ingresar al menos un valor';
+$string['fieldnotcreated'] = 'Campo no creado';
+$string['idvalue'] = '({$a})';
+$string['ignorecase'] = 'Ignorar mayúsculas y minúsculas';
+$string['ignorespaces'] = 'Ignorar espacios';
 $string['manageconditions'] = 'Administrar condiciones de perfil';
-$string['missingfield_action'] = 'Cuando el campo de perfil no existe';
-$string['missingfield_action_help'] = 'Esta configuración determina qué sucede cuando un usuario no tiene el campo de perfil configurado.';
-$string['missingfield_exclude'] = 'Denegar acceso al usuario';
-$string['missingfield_include'] = 'Permitir acceso al usuario';
-$string['missingfieldline'] = 'Cuando el campo "{$a->field}" no existe: {$a->action}';
-$string['noprofilefields'] = 'No hay campos de perfil disponibles';
-$string['noprofilefields_desc'] = 'Para usar este plugin, primero debes crear campos de perfil personalizados.';
+$string['missingfield_action'] = 'Campo no creado';
+$string['missingfield_action_help'] = 'Qué hacer cuando el usuario no tiene registro para este campo de perfil (el campo nunca se guardó para el usuario).
+
+* **Considerar los campos no creados como vacíos**: la condición se evalúa como si el valor estuviera vacío.
+* **Excluir los campos no creados de la validación**: la condición se pasa por alto para ese usuario, por lo que no le bloquea el acceso.';
+$string['missingfield_empty'] = 'Considerar los campos no creados como vacíos';
+$string['missingfield_exclude'] = 'Excluir los campos no creados de la validación';
+$string['noprofilefields_desc'] = 'Para usar este plugin, primero debe crear campos de perfil personalizados.';
 $string['operator'] = 'Condición';
-$string['operator_contains'] = 'Contiene';
-$string['operator_containsi'] = 'Contiene (sin distinción de mayúsculas/minúsculas)';
+$string['operator_after'] = 'Es mayor que';
+$string['operator_before'] = 'Es menor que';
+$string['operator_between'] = 'Está entre';
+$string['operator_checked'] = 'Está marcado';
+$string['operator_empty'] = 'Está vacío';
 $string['operator_equals'] = 'Es igual a';
-$string['operator_isempty'] = 'Está vacío';
-$string['operator_isnotempty'] = 'No está vacío';
-$string['operator_notcontains'] = 'No contiene';
-$string['operator_notcontainsi'] = 'No contiene (sin distinción de mayúsculas/minúsculas)';
-$string['plugindisabled'] = 'Plugin deshabilitado';
-$string['plugindisabled_desc'] = 'El plugin de condición de perfil está actualmente deshabilitado en la configuración global.';
+$string['operator_notchecked'] = 'No está marcado';
+$string['operator_notempty'] = 'No está vacío';
+$string['operator_notequals'] = 'Es diferente de';
+$string['operator_notselected'] = 'No seleccionado';
+$string['operator_sameday'] = 'Es igual a (mismo día)';
 $string['pluginname'] = 'Regla de acceso por campo de perfil';
 $string['privacy:metadata'] = 'El plugin de regla de acceso a cuestionarios por campo de perfil no almacena ningún dato personal.';
 $string['profilefield'] = 'Campo de perfil';
-$string['profilefields_quiz_info'] = 'La <strong>validación por campos de perfil</strong> esta habilitada. Una vez que se cumplan las condiciones de validación del usuario, podrá acceder al cuestionario.';
-$string['profilefieldsheader'] = 'Condiciones de campo de perfil';
-$string['remove'] = 'Eliminar';
+$string['profilefields_quiz_info'] = 'La <strong>validación por campos de perfil</strong> está habilitada. El acceso a este cuestionario depende de los datos de su perfil.';
 $string['unknownfield'] = 'Campo desconocido';
 $string['value'] = 'Valor';
+$string['values'] = 'Valores';
+$string['values_help'] = 'Los valores con los que se compara. En los campos de texto escriba un valor por línea; en los menús desplegables seleccione una o varias opciones. La condición «Es igual a» se cumple cuando el valor del usuario coincide con alguno de ellos, y «Es diferente de» cuando no coincide con ninguno.';

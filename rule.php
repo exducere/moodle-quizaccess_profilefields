@@ -24,6 +24,7 @@
  */
 
 use mod_quiz\local\access_rule_base;
+use quizaccess_profilefields\condition_evaluator;
 use mod_quiz\quiz_settings;
 
 /**
@@ -35,7 +36,6 @@ use mod_quiz\quiz_settings;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class quizaccess_profilefields extends access_rule_base {
-
     /**
      * Return an appropriately configured instance of this rule if it is applicable
      * to the given quiz, otherwise return null.
@@ -47,8 +47,10 @@ class quizaccess_profilefields extends access_rule_base {
      * @return self|null the rule, if applicable, else null.
      */
     public static function make($quizobj, $timenow, $canignoretimelimits) {
-        if (!empty($quizobj->get_quiz()->profilefieldslistconditionsarray) &&
-            $quizobj->get_quiz()->enable_quizaccess_profilefields) {
+        if (
+            !empty($quizobj->get_quiz()->profilefieldslistconditionsarray) &&
+            $quizobj->get_quiz()->enable_quizaccess_profilefields
+        ) {
             return new self($quizobj, $timenow);
         } else {
             return null;
@@ -66,116 +68,101 @@ class quizaccess_profilefields extends access_rule_base {
         global $DB, $USER;
 
         // Get conditions from the database.
-        list($inorequal, $params) = $DB->get_in_or_equal($this->quiz->profilefieldslistconditionsarray);
-        $select = 'id ' . $inorequal;
-        $conditions = $DB->get_records_select('quizaccess_profilefields_conditions', $select, $params, 'sortorder ASC, name ASC');
-
+        [$inorequal, $params] = $DB->get_in_or_equal($this->quiz->profilefieldslistconditionsarray);
+        $conditions = $DB->get_records_select(
+            'quizaccess_profilefields_conditions',
+            'id ' . $inorequal,
+            $params,
+            'sortorder ASC, name ASC'
+        );
         if (empty($conditions)) {
             return false;
         }
 
-        // Preload all required user_info_field records in bulk.
-        $fieldids = array_unique(array_column((array) $conditions, 'fieldid'));
-        list($fieldinsql, $fieldparams) = $DB->get_in_or_equal($fieldids);
-        $fields = $DB->get_records_select('user_info_field', 'id ' . $fieldinsql, $fieldparams);
-
-        // Preload all user_info_data records for this user in bulk, keyed by fieldid.
-        list($datainsql, $dataparams) = $DB->get_in_or_equal($fieldids);
+        // Preload the profile fields and this user's data in bulk.
+        $fieldids = array_unique(array_column($conditions, 'fieldid'));
+        [$fieldinsql, $fieldparams] = $DB->get_in_or_equal($fieldids);
+        $fields = $DB->get_records_select('user_info_field', 'id ' . $fieldinsql, $fieldparams, '', 'id, datatype');
         $userdatarecords = $DB->get_records_sql(
-            'SELECT fieldid, data FROM {user_info_data} WHERE userid = ? AND fieldid ' . $datainsql,
-            array_merge([$USER->id], $dataparams)
+            'SELECT fieldid, data FROM {user_info_data} WHERE userid = ? AND fieldid ' . $fieldinsql,
+            array_merge([$USER->id], $fieldparams)
         );
 
-        // Load the course record once, outside the loop.
-        $course = $DB->get_record('course', ['id' => $this->quiz->course]);
-
-        // Verify if there are conditions configured.
+        // The first condition that blocks the user (an 'allow' condition not met, or a 'deny' condition met)
+        // prevents access.
         foreach ($conditions as $condition) {
-            $isblockaccess = false;
-
             if (!isset($fields[$condition->fieldid])) {
+                // The profile field was deleted: the condition can not be evaluated.
                 continue;
             }
-
-            if (!isset($userdatarecords[$condition->fieldid])) {
-                $isblockaccess = ($condition->missingfield === 'include') ? false : true;
-                $userfieldvalue = '';
-            } else {
-                // Get the operator and value from the condition.
-                $userfieldvalue = $userdatarecords[$condition->fieldid]->data;
-                switch ($condition->operator) {
-                    case 'contains':
-                        $isblockaccess = (strpos($userfieldvalue, $condition->value) !== false);
-                        break;
-                    case 'notcontains':
-                        $isblockaccess = (strpos($userfieldvalue, $condition->value) === false);
-                        break;
-                    case 'equals':
-                        $isblockaccess = ($userfieldvalue == $condition->value);
-                        break;
-                    case 'containsi':
-                        $isblockaccess = (stripos($userfieldvalue, $condition->value) !== false);
-                        break;
-                    case 'notcontainsi':
-                        $isblockaccess = (stripos($userfieldvalue, $condition->value) === false);
-                        break;
-                    case 'isempty':
-                        $isblockaccess = empty($userfieldvalue);
-                        break;
-                    case 'isnotempty':
-                        $isblockaccess = !empty($userfieldvalue);
-                        break;
-                }
+            $userdata = isset($userdatarecords[$condition->fieldid]) ?
+                (string) $userdatarecords[$condition->fieldid]->data : null;
+            if (!condition_evaluator::is_blocked($condition, $fields[$condition->fieldid]->datatype, $userdata)) {
+                continue;
             }
-
-            if ($isblockaccess) {
-                $blockicon = html_writer::tag('i', '', ['class' => 'fa fa-user-check']);
-                $blocktext = !empty($condition->message) ? $condition->message : '';
-
-                // Format the custom message to be displayed when access is blocked.
-                if (empty($blocktext) || empty(json_decode($condition->message)->text)) {
-                    $blocktext = get_string('default_block_text', 'quizaccess_profilefields');
-                } else {
-                    $blocktext = json_decode($condition->message)->text;
-                }
-
-                // Set the custom information adding to the message to be displayed.
-                $items = [];
-                $items[] = html_writer::tag('strong', get_string('user') . ": ") .
-                    "(" . $USER->username . ") " . $USER->firstname . " " . $USER->lastname .
-                    " - " . $USER->email;
-                $items[] = html_writer::tag('strong', get_string('quizname', 'quiz_statistics') . ": ") .
-                    $this->quiz->name;
-                $items[] = html_writer::tag('strong', get_string('coursename', 'quiz_statistics') . ": ") .
-                    $course->fullname;
-                $items[] = html_writer::tag('strong', get_string('condition', 'quizaccess_profilefields') . ": ") .
-                    $condition->name;
-                $items[] = html_writer::tag('strong', get_string('value', 'quizaccess_profilefields') . ": ") .
-                    $userfieldvalue;
-                $items[] = html_writer::tag('strong', get_string('date') . ": ") .
-                    userdate(time(), '%d %B %Y, %I:%M:%S %p');
-
-                $infotext = html_writer::tag(
-                    'div',
-                    "<span>$blockicon</span> <span>$blocktext</span>",
-                    ['class' => 'flex flex-row']
-                );
-                $loginfo = html_writer::tag(
-                    'div',
-                    html_writer::alist($items, [], 'ul'),
-                    ['class' => 'flex flex-row']
-                );
-
-                $message = html_writer::tag('div',
-                    $infotext . $loginfo,
-                    ['class' => 'alert alert-danger text-left']
-                );
-
-                return $message;
-            }
+            return $this->get_block_message($condition, $fields[$condition->fieldid]->datatype, $userdata);
         }
 
         return false;
+    }
+
+    /**
+     * Build the message displayed when a condition blocks access.
+     *
+     * @param \stdClass $condition the condition not met.
+     * @param string $datatype datatype of the profile field.
+     * @param string|null $userdata the user value, null when the user has no record.
+     * @return string HTML.
+     */
+    protected function get_block_message(\stdClass $condition, string $datatype, ?string $userdata): string {
+        global $DB, $USER;
+
+        $message = json_decode((string) $condition->message);
+        if (!empty($message->text) && !condition_evaluator::is_empty($message->text, true)) {
+            $blocktext = format_text(
+                $message->text,
+                $message->format ?? FORMAT_HTML,
+                ['context' => $this->quizobj->get_context()]
+            );
+        } else {
+            $blocktext = get_string('default_block_text', 'quizaccess_profilefields');
+        }
+
+        if ($userdata === null) {
+            $uservalue = get_string('fieldnotcreated', 'quizaccess_profilefields');
+        } else if ($datatype === 'datetime' && is_numeric($userdata) && (int) $userdata > 0) {
+            $uservalue = userdate((int) $userdata, get_string('strftimedatefullshort', 'langconfig'));
+        } else if ($datatype === 'textarea') {
+            $uservalue = shorten_text(html_to_text($userdata, 0, false), 100);
+        } else {
+            $uservalue = $userdata;
+        }
+
+        $coursename = $DB->get_field('course', 'fullname', ['id' => $this->quiz->course]);
+        $context = $this->quizobj->get_context();
+        $items = [];
+        $items[] = html_writer::tag('strong', get_string('user') . ': ') .
+            s('(' . $USER->username . ') ' . fullname($USER) . ' - ' . $USER->email) . ' ' .
+            html_writer::tag('strong', get_string('idvalue', 'quizaccess_profilefields', (int) $USER->id));
+        $items[] = html_writer::tag('strong', get_string('quizname', 'quiz_statistics') . ': ') .
+            format_string($this->quiz->name, true, ['context' => $context]) . ' ' .
+            html_writer::tag('strong', get_string('idvalue', 'quizaccess_profilefields', (int) $this->quiz->id));
+        $items[] = html_writer::tag('strong', get_string('coursename', 'quiz_statistics') . ': ') .
+            format_string($coursename, true, ['context' => $context]) . ' ' .
+            html_writer::tag('strong', get_string('idvalue', 'quizaccess_profilefields', (int) $this->quiz->course));
+        $items[] = html_writer::tag('strong', get_string('condition', 'quizaccess_profilefields') . ': ') .
+            format_string($condition->name, true, ['context' => $context]) . ' ' .
+            html_writer::tag('strong', get_string('idvalue', 'quizaccess_profilefields', (int) $condition->id));
+        $items[] = html_writer::tag('strong', get_string('value', 'quizaccess_profilefields') . ': ') .
+            s($uservalue);
+        $items[] = html_writer::tag('strong', get_string('date') . ': ') .
+            userdate(time(), get_string('strftimedatetime', 'langconfig'));
+
+        $blockicon = html_writer::tag('i', '', ['class' => 'fa fa-user-check']);
+        $infotext = html_writer::div(html_writer::span($blockicon, 'mr-2 me-2') . html_writer::div($blocktext), 'd-flex');
+        $loginfo = html_writer::div(html_writer::alist($items), 'flex flex-row');
+
+        return html_writer::div($infotext . $loginfo, 'alert alert-danger text-left');
     }
 
     /**
@@ -189,7 +176,8 @@ class quizaccess_profilefields extends access_rule_base {
     public function description() {
         $infoicon = html_writer::tag('i', '', ['class' => 'fa fa-user-check']);
         $infotext = get_string('profilefields_quiz_info', 'quizaccess_profilefields');
-        $messages[] = html_writer::tag('div',
+        $messages[] = html_writer::tag(
+            'div',
             "<span>$infoicon</span> <span>$infotext</span>",
             ['class' => 'alert alert-info text-left']
         );
@@ -205,7 +193,9 @@ class quizaccess_profilefields extends access_rule_base {
      * @param MoodleQuickForm $mform the wrapped MoodleQuickForm.
      */
     public static function add_settings_form_fields(
-            mod_quiz_mod_form $quizform, MoodleQuickForm $mform) {
+        mod_quiz_mod_form $quizform,
+        MoodleQuickForm $mform
+    ) {
         global $DB;
 
         $pluginconfig = get_config('quizaccess_profilefields');
@@ -219,8 +209,13 @@ class quizaccess_profilefields extends access_rule_base {
         foreach ($conditions as $conditionid => $conditionname) {
             $group[] = $mform->createElement('checkbox', "profilefieldslistconditions[$conditionid]", '', $conditionname);
         }
-        $mform->addGroup($group, 'profilefieldslistconditions',
-            get_string('allowedconditions', 'quizaccess_profilefields'), '', false);
+        $mform->addGroup(
+            $group,
+            'profilefieldslistconditions',
+            get_string('allowedconditions', 'quizaccess_profilefields'),
+            '',
+            false
+        );
         $mform->addHelpButton('profilefieldslistconditions', 'allowedconditions', 'quizaccess_profilefields');
 
         if (!empty($pluginconfig->defaultconditions)) {
@@ -292,5 +287,4 @@ class quizaccess_profilefields extends access_rule_base {
         $conditions['enable_quizaccess_profilefields'] = get_config('quizaccess_profilefields', 'enable_quizaccess_profilefields');
         return $conditions;
     }
-
 }
