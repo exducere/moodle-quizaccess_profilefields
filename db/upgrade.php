@@ -97,5 +97,17 @@ function xmldb_quizaccess_profilefields_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120100, 'quizaccess', 'profilefields');
     }
 
+    if ($oldversion < 2026120101) {
+        // Option to also match empty values in text comparisons.
+        $table = new xmldb_table('quizaccess_profilefields_conditions');
+        $field = new xmldb_field('includeempty', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'ignorespaces');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Profilefields savepoint reached.
+        upgrade_plugin_savepoint(true, 2026120101, 'quizaccess', 'profilefields');
+    }
+
     return true;
 }

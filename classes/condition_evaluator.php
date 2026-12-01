@@ -175,6 +175,7 @@ class condition_evaluator {
         $values = self::decode_values($condition->value ?? null);
         $ignorecase = !empty($condition->ignorecase);
         $ignorespaces = !empty($condition->ignorespaces);
+        $includeempty = !empty($condition->includeempty);
 
         switch ($condition->operator) {
             case 'checked':
@@ -191,7 +192,7 @@ class condition_evaluator {
             case 'equals':
             case 'notequals':
                 $needle = self::normalise($userdata, $ignorecase, $ignorespaces);
-                $found = false;
+                $found = $includeempty && self::is_empty($userdata);
                 foreach ($values as $value) {
                     if ($needle === self::normalise((string) $value, $ignorecase, $ignorespaces)) {
                         $found = true;

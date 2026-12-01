@@ -76,6 +76,7 @@ selected profile field.
 | **Condition** | How to compare the field value (see table below). |
 | **Values** | Text fields: one value per line. Drop-down menus: one or more of the menu options. Dates: a date, or two for *Is between*. |
 | **Ignore uppercase and lowercase / Ignore spaces** | Text fields only: options for *Is equal to* and *Is different from*. |
+| **Include empty values** | Text fields only: an empty value counts as one more value of the list (e.g. debt `0`, `0.00` or empty). |
 | **Field not created** | What to do when the user has no record for this field: **Consider fields not created as empty** or **Exclude fields not created from the validation** (the condition is skipped and does not block the user). |
 | **When the condition is met** | **Allow access** (the user can access only if the condition is met) or **Deny access** (the user can not access if the condition is met). |
 | **Custom message** | Message displayed when this condition blocks access. Leave empty to use the default message. |

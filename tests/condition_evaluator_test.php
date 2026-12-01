@@ -33,6 +33,7 @@ final class condition_evaluator_test extends \advanced_testcase {
      * @param string $missing
      * @param int $ignorecase
      * @param int $ignorespaces
+     * @param int $includeempty
      * @return \stdClass
      */
     protected static function condition(
@@ -40,7 +41,8 @@ final class condition_evaluator_test extends \advanced_testcase {
         array $values = [],
         string $missing = 'empty',
         int $ignorecase = 0,
-        int $ignorespaces = 0
+        int $ignorespaces = 0,
+        int $includeempty = 0
     ): \stdClass {
         return (object) [
             'operator' => $operator,
@@ -48,6 +50,7 @@ final class condition_evaluator_test extends \advanced_testcase {
             'missingfield' => $missing,
             'ignorecase' => $ignorecase,
             'ignorespaces' => $ignorespaces,
+            'includeempty' => $includeempty,
         ];
     }
 
@@ -77,6 +80,13 @@ final class condition_evaluator_test extends \advanced_testcase {
             'text ignore case' => ['text', self::condition('equals', ['HR'], 'empty', 1), 'hr', true],
             'text spaces sensitive' => ['text', self::condition('equals', ['HR']), ' H R ', false],
             'text ignore spaces' => ['text', self::condition('equals', ['HR'], 'empty', 0, 1), ' H R ', true],
+            'text equals, include empty, user blank' => ['text', self::condition('equals', $debt, 'empty', 0, 0, 1), ' ', true],
+            'text equals, include empty, no record' => ['text', self::condition('equals', $debt, 'empty', 0, 0, 1), null, true],
+            'text equals, include empty, user 0' => ['text', self::condition('equals', $debt, 'empty', 0, 0, 1), '0', true],
+            'text equals, include empty, user 140' => ['text', self::condition('equals', $debt, 'empty', 0, 0, 1), '140.00', false],
+            'text equals, no include empty, blank' => ['text', self::condition('equals', $debt), '', false],
+            'text notequals, include empty, blank' => ['text', self::condition('notequals', $debt, 'empty', 0, 0, 1), '', false],
+            'text notequals, include empty, 140' => ['text', self::condition('notequals', $debt, 'empty', 0, 0, 1), '140.00', true],
             'text ignore both' => ['text', self::condition('equals', ['HR'], 'empty', 1, 1), ' h r ', true],
             // Social fields behave as text.
             'social equals' => ['social', self::condition('equals', ['@exducere']), '@exducere', true],

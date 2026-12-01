@@ -148,7 +148,9 @@ class form_edit_conditions extends moodleform {
             $mform->addHelpButton('textvalues', 'values', 'quizaccess_profilefields');
             $mform->addElement('advcheckbox', 'ignorecase', '', get_string('ignorecase', 'quizaccess_profilefields'));
             $mform->addElement('advcheckbox', 'ignorespaces', '', get_string('ignorespaces', 'quizaccess_profilefields'));
-            foreach (['textvalues', 'ignorecase', 'ignorespaces'] as $element) {
+            $mform->addElement('advcheckbox', 'includeempty', '', get_string('includeempty', 'quizaccess_profilefields'));
+            $mform->addHelpButton('includeempty', 'includeempty', 'quizaccess_profilefields');
+            foreach (['textvalues', 'ignorecase', 'ignorespaces', 'includeempty'] as $element) {
                 $this->show_only_for_fields($mform, $element, $idsbygroup['text'], $allids);
                 $mform->hideIf($element, 'operator_text', 'in', 'empty|notempty');
             }
@@ -238,7 +240,7 @@ class form_edit_conditions extends moodleform {
         }
 
         if (condition_evaluator::operator_has_values($operator)) {
-            if ($group === 'text' && empty(self::split_lines($data['textvalues'] ?? ''))) {
+            if ($group === 'text' && empty(self::split_lines($data['textvalues'] ?? '')) && empty($data['includeempty'])) {
                 $errors['textvalues'] = get_string('error_novalue', 'quizaccess_profilefields');
             } else if ($group === 'menu' && empty($data['menuvalues_' . $field->id])) {
                 $errors['menuvalues_' . $field->id] = get_string('error_novalue', 'quizaccess_profilefields');
@@ -283,6 +285,7 @@ class form_edit_conditions extends moodleform {
         $record->message = json_encode($data->message);
         $record->ignorecase = 0;
         $record->ignorespaces = 0;
+        $record->includeempty = 0;
         $values = [];
 
         if (condition_evaluator::operator_has_values($record->operator)) {
@@ -290,6 +293,7 @@ class form_edit_conditions extends moodleform {
                 $values = self::split_lines($data->textvalues ?? '');
                 $record->ignorecase = empty($data->ignorecase) ? 0 : 1;
                 $record->ignorespaces = empty($data->ignorespaces) ? 0 : 1;
+                $record->includeempty = empty($data->includeempty) ? 0 : 1;
             } else if ($group === 'menu') {
                 $values = array_values((array) ($data->{'menuvalues_' . $field->id} ?? []));
             } else if ($group === 'datetime') {
@@ -319,6 +323,7 @@ class form_edit_conditions extends moodleform {
         $data->accessaction = $condition->accessaction;
         $data->ignorecase = $condition->ignorecase;
         $data->ignorespaces = $condition->ignorespaces;
+        $data->includeempty = $condition->includeempty;
         $message = json_decode((string) $condition->message, true);
         $data->message = is_array($message) ? $message : ['text' => '', 'format' => FORMAT_HTML];
 

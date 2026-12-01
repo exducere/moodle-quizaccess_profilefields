@@ -193,6 +193,9 @@ class admin_config_setting_profilefields_list_editor extends admin_setting {
             if (!empty($condition->ignorespaces)) {
                 $options[] = get_string('ignorespaces', 'quizaccess_profilefields');
             }
+            if (!empty($condition->includeempty)) {
+                $options[] = get_string('includeempty', 'quizaccess_profilefields');
+            }
             if ($options) {
                 $values .= html_writer::div(implode(', ', $options), 'small text-muted');
             }
